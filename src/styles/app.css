@@ -2419,6 +2419,10 @@ code {
   font-weight: 600;
   line-height: 1.2;
 }
+.blank.is-ok {
+  border-color: var(--sage);
+  color: var(--sage-ink);
+}
 .cloze-zh {
   color: var(--ink-3);
   font-size: 14.5px;

@@ -290,7 +290,7 @@ function Quiz({ step, session, onRetry }: { step: Step & { kind: QuizKind }; ses
               {sentence ? (
                 <>
                   {sentence.before}
-                  <span className="blank">{pending ? sentence.hidden : "　　　"}</span>
+                  <span className={`blank ${pending?.correct ? "is-ok" : ""}`}>{pending ? sentence.hidden : "　　　"}</span>
                   {sentence.after}
                 </>
               ) : (
