@@ -1,3 +1,5 @@
+import type { CommonChannel } from "./common";
+
 export type Accent = "uk" | "us";
 
 /**
@@ -55,12 +57,16 @@ export interface WordRef {
   media: number;
   /** Position in the learning path. */
   order: number;
+  /** A 常用词 word the atlas itself does not have. */
+  extra?: boolean;
 }
 
 export interface Atlas {
   id: string;
   name: string;
   kind: "open" | "private";
+  /** 常用词 channel, when its data is available. */
+  common?: CommonChannel;
   count: number;
   examples: number;
   illustrated: number;

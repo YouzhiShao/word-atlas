@@ -10,9 +10,9 @@ function localMedia(
   next: () => void,
 ) {
   const route = (req.url || "").split("?")[0];
-  const root = path.resolve(".local");
-  if (route === "/local/catalog.json") {
-    const file = path.join(root, "catalog.json");
+  const root = path.resolve(import.meta.dirname, ".local");
+  if (route === "/local/catalog.json" || route === "/local/common.json") {
+    const file = path.join(root, path.basename(route));
     if (!fs.existsSync(file)) {
       res.statusCode = 404;
       res.end();

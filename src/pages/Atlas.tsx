@@ -20,7 +20,6 @@ import {
   useCallback,
   useDeferredValue,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -36,6 +35,7 @@ import { morphFrom } from "../lib/motion";
 import { go, openWord, type Route } from "../lib/router";
 import { isChinese, matchSense, searchAtlas } from "../lib/search";
 import { cue } from "../lib/sound";
+import { useWidth, useWindowRange } from "../lib/virtual";
 import { buildSession } from "../store/session";
 import { isMastered } from "../store/srs";
 import { store, useStore } from "../store/store";
@@ -664,55 +664,6 @@ export function AtlasPage({
       )}
     </div>
   );
-}
-
-function useWindowRange(
-  container: React.RefObject<HTMLDivElement | null>,
-  rowHeight: number,
-  rows: number,
-  overscan = 4,
-) {
-  const [range, setRange] = useState<[number, number]>([0, 12]);
-  useLayoutEffect(() => {
-    let raf = 0;
-    const update = () => {
-      raf = 0;
-      const el = container.current;
-      if (!el) return;
-      const top = el.getBoundingClientRect().top;
-      const first = Math.max(0, Math.floor(-top / rowHeight) - overscan);
-      const last = Math.min(
-        rows,
-        Math.ceil((window.innerHeight - top) / rowHeight) + overscan,
-      );
-      setRange((r) => (r[0] === first && r[1] === last ? r : [first, last]));
-    };
-    const on = () => {
-      if (!raf) raf = requestAnimationFrame(update);
-    };
-    update();
-    window.addEventListener("scroll", on, { passive: true });
-    window.addEventListener("resize", on);
-    return () => {
-      window.removeEventListener("scroll", on);
-      window.removeEventListener("resize", on);
-      cancelAnimationFrame(raf);
-    };
-  }, [container, rowHeight, rows, overscan]);
-  return range;
-}
-
-function useWidth(ref: React.RefObject<HTMLDivElement | null>) {
-  const [w, setW] = useState(0);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const ro = new ResizeObserver(([e]) => setW(e.contentRect.width));
-    ro.observe(el);
-    setW(el.getBoundingClientRect().width);
-    return () => ro.disconnect();
-  }, [ref]);
-  return w;
 }
 
 /** The gloss under a headword: whichever sense the Chinese query hit, else the first. */

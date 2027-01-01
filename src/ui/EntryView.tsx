@@ -6,6 +6,7 @@ import {
   Share2,
 } from "lucide-react";
 import { useEffect } from "react";
+import { tagName } from "../atlas/common";
 import type { Entry, WordRef } from "../atlas/types";
 import { useAtlas } from "../atlas/context";
 import { splitHighlight, splitPair } from "../lib/text";
@@ -13,6 +14,7 @@ import { formatInterval, isMastered } from "../store/srs";
 import { isKnown, toggleBookmark, toggleKnown, useStore } from "../store/store";
 import { Illustration } from "./Illustration";
 import { Speak } from "./Speak";
+import { TeacherTips } from "./TeacherTips";
 import { shareWord } from "./share";
 import { toast } from "./Toast";
 import { openWord } from "../lib/router";
@@ -83,6 +85,7 @@ export function EntryView({
 }) {
   const atlas = useAtlas();
   const ref = atlas.byId.get(entry.id);
+  const common = atlas.common?.byId.get(entry.id);
   const card = useStore((s) => s.progress.cards[entry.id]);
   const saved = useStore((s) => s.progress.bookmarks.includes(entry.id));
   const known = useStore((s) => isKnown(s.progress, entry.id));
@@ -142,7 +145,7 @@ export function EntryView({
         <Illustration
           src={atlas.img(entry)}
           word={entry.w}
-          topic={topicIdx}
+          topic={ref?.topic ?? Math.max(0, topicIdx)}
           eager={eager}
           alt={`${entry.w} 插画`}
         />
@@ -150,10 +153,17 @@ export function EntryView({
       <div className="entry-body">
         <header className="entry-head">
           <div className="entry-tags">
-            <span className={`chip chip-level lv-${entry.cefr}`}>
-              {entry.cefr}
-            </span>
+            {entry.cefr && (
+              <span className={`chip chip-level lv-${entry.cefr}`}>
+                {entry.cefr}
+              </span>
+            )}
             {topic && <span className="chip">{topic[1]}</span>}
+            {common?.tags.map((t) => (
+              <span key={t} className={`freq freq-${t}`}>
+                {tagName(t)}
+              </span>
+            ))}
             {status && (
               <span
                 className={`chip chip-status ${
@@ -202,7 +212,7 @@ export function EntryView({
             </div>
           )}
         </header>
-        {ref && (
+        {ref && !ref.extra && (
           <p className="specimen">
             № {String(ref.order + 1).padStart(4, "0")}
             <i />
@@ -228,13 +238,15 @@ export function EntryView({
           ))}
         </ol>
 
+        <TeacherTips id={entry.id} links={mode === "detail"} />
+
         {entry.ex.length > 0 && (
           <section className="block">
             <h3 className="eyebrow">例句</h3>
             <ul className="examples">
               {entry.ex.map((x, i) => (
                 <li key={i}>
-                  {entry.ex.length > 1 && (
+                  {entry.ex.length > 1 && !ref?.extra && (
                     <span className={`ex-tag ${i ? "is-ielts" : ""}`}>
                       {i ? "雅思语境" : "日常"}
                     </span>

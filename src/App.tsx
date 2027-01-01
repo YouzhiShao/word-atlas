@@ -1,5 +1,6 @@
-import { BookOpen, ChevronLeft, ChevronRight, Compass, Github, Keyboard, Moon, Search, Sun, User } from "lucide-react";
-import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { BookMarked, BookOpen, ChevronLeft, ChevronRight, Compass, Github, Keyboard, Moon, Search, Sun, User } from "lucide-react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { filterCommon, withCommon } from "./atlas/common";
 import { AtlasContext, useAtlas, useEntry } from "./atlas/context";
 import { loadOpenAtlas, loadPrivateAtlas } from "./atlas/data";
 import type { Atlas } from "./atlas/types";
@@ -17,6 +18,7 @@ import { shouldShowSplash } from "./ui/splashState";
 import { Toasts } from "./ui/Toast";
 
 const AtlasPage = lazy(() => import("./pages/Atlas").then((m) => ({ default: m.AtlasPage })));
+const CommonPage = lazy(() => import("./pages/Common").then((m) => ({ default: m.CommonPage })));
 const About = lazy(() => import("./pages/About").then((m) => ({ default: m.About })));
 const Learn = lazy(() => import("./pages/Learn").then((m) => ({ default: m.Learn })));
 const Me = lazy(() => import("./pages/Me").then((m) => ({ default: m.Me })));
@@ -27,6 +29,7 @@ const Splash = lazy(() => import("./ui/Splash").then((m) => ({ default: m.Splash
 const NAV: { page: Route["page"]; label: string; icon: typeof Compass }[] = [
   { page: "today", label: "今日", icon: Compass },
   { page: "atlas", label: "图鉴", icon: BookOpen },
+  { page: "common", label: "常用词", icon: BookMarked },
   { page: "practice", label: "练习", icon: Keyboard },
   { page: "me", label: "我的", icon: User },
 ];
@@ -52,7 +55,7 @@ export default function App() {
   useTheme();
 
   useEffect(() => {
-    loadOpenAtlas().then(
+    loadOpenAtlas().then(withCommon).then(
       (a) => {
         setOpen(a);
         if (import.meta.env.DEV) loadPrivateAtlas(a).then(setPriv, () => null);
@@ -100,6 +103,8 @@ function Shell({ privateAvailable }: { privateAvailable: boolean }) {
   const [palette, setPalette] = useState(false);
   const [splash, setSplash] = useState(shouldShowSplash);
   const focus = route.page === "learn";
+  const hasCommon = !!useAtlas().common;
+  const nav = NAV.filter((n) => n.page !== "common" || hasCommon);
 
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
@@ -131,7 +136,7 @@ function Shell({ privateAvailable }: { privateAvailable: boolean }) {
             <Logo />
           </a>
           <nav className="topnav" aria-label="主导航">
-            {NAV.map(({ page, label }) => (
+            {nav.map(({ page, label }) => (
               <a key={page} href={page === "today" ? "#/" : `#/${page}`} className={route.page === page ? "is-on" : ""} aria-current={route.page === page ? "page" : undefined}>
                 {label}
               </a>
@@ -164,6 +169,7 @@ function Shell({ privateAvailable }: { privateAvailable: boolean }) {
         >
           {route.page === "today" && <Today paused={splash} />}
           {route.page === "atlas" && <AtlasPage route={route} />}
+          {route.page === "common" && <CommonPage route={route} />}
           {route.page === "learn" && <Learn />}
           {route.page === "practice" && <Practice />}
           {route.page === "me" && <Me privateAvailable={privateAvailable} />}
@@ -186,7 +192,7 @@ function Shell({ privateAvailable }: { privateAvailable: boolean }) {
 
       {!focus && (
         <nav className="tabbar" aria-label="主导航">
-          {NAV.map(({ page, label, icon: Icon }) => (
+          {nav.map(({ page, label, icon: Icon }) => (
             <a key={page} href={page === "today" ? "#/" : `#/${page}`} className={route.page === page ? "is-on" : ""} aria-current={route.page === page ? "page" : undefined}>
               <Icon size={22} strokeWidth={route.page === page ? 2.1 : 1.7} />
               <span>{label}</span>
@@ -215,19 +221,25 @@ function Shell({ privateAvailable }: { privateAvailable: boolean }) {
 
 function WordSheet({ id }: { id: string | null }) {
   const atlas = useAtlas();
+  const { route } = useLocation();
   const opened = id !== null;
   useEffect(() => {
     if (opened && store.get().settings.sfx) void cue("page");
   }, [opened]);
   const { entry, error } = useEntry(id);
   const ref = id ? atlas.byId.get(id) : undefined;
+  // Inside 常用词 the arrows follow the list on screen; elsewhere, the atlas.
+  const list = useMemo(() => (route.page === "common" ? filterCommon(atlas, route) : null), [atlas, route]);
+  const inList = list && id ? list.findIndex((w) => w.id === id) : -1;
+  const at = inList >= 0 ? inList : ref && !ref.extra ? ref.order : -1;
+  const total = inList >= 0 ? list!.length : atlas.count;
   const neighbor = useCallback(
     (d: number) => {
-      if (!ref) return;
-      const n = atlas.words[ref.order + d];
+      if (at < 0) return;
+      const n = inList >= 0 ? list![at + d] : atlas.words[at + d];
       if (n) go(currentLocation().route, n.id, true);
     },
-    [atlas, ref],
+    [atlas, at, inList, list],
   );
   useEffect(() => {
     if (!id) return;
@@ -248,15 +260,15 @@ function WordSheet({ id }: { id: string | null }) {
       ) : (
         <span className="spinner" />
       )}
-      {ref && (
+      {ref && at >= 0 && (
         <nav className="sheet-nav" aria-label="切换词条">
-          <button className="icon-btn" onClick={() => neighbor(-1)} disabled={ref.order === 0} aria-label="上一个">
+          <button className="icon-btn" onClick={() => neighbor(-1)} disabled={at === 0} aria-label="上一个">
             <ChevronLeft size={20} />
           </button>
           <span>
-            {(ref.order + 1).toLocaleString()} / {atlas.count.toLocaleString()}
+            {(at + 1).toLocaleString()} / {total.toLocaleString()}
           </span>
-          <button className="icon-btn" onClick={() => neighbor(1)} disabled={ref.order >= atlas.count - 1} aria-label="下一个">
+          <button className="icon-btn" onClick={() => neighbor(1)} disabled={at >= total - 1} aria-label="下一个">
             <ChevronRight size={20} />
           </button>
         </nav>

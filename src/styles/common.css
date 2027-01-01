@@ -1,0 +1,91 @@
+/* 常用词 channel. Frequency colours are shared with the word card (app.css). */
+
+.common .lesson-pick {
+  padding-right: 10px;
+  max-width: 190px;
+}
+.common .tips-only {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.common .common-learn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.common-card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+  padding: 10px 14px 10px 10px;
+  border-radius: 20px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.3s, box-shadow 0.35s var(--ease);
+}
+.common-card:hover {
+  border-color: var(--line-strong);
+  box-shadow: 0 22px 40px -24px rgba(30, 38, 64, 0.45);
+}
+.common-open {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+}
+.common-card .speak {
+  position: relative;
+  z-index: 2;
+}
+.common-card .illo {
+  border-radius: 14px;
+}
+.common-text {
+  min-width: 0;
+}
+.common-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.common-word {
+  flex: 1;
+  min-width: 0;
+  font: 600 19px/1.2 var(--serif);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.common-zh {
+  font-size: 13px;
+  color: var(--ink-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.common-tags {
+  display: flex;
+  gap: 5px;
+  margin: 5px 0;
+}
+.common-tip {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.common-tip b {
+  color: var(--terra-ink);
+}
+.common-tip.is-quiet {
+  color: var(--ink-3);
+}
