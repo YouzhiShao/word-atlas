@@ -1,4 +1,4 @@
-import type { Atlas, Entry, WordRef } from "./types";
+import { MEDIA, type Atlas, type Entry, type WordRef } from "./types";
 
 /**
  * The 常用词 channel: three everyday word lists laid over the open atlas.
@@ -33,6 +33,8 @@ export interface CommonWord {
   related: { w: string; zh: string }[];
   /** Present only when the open atlas has no such word. */
   entry?: Pick<Entry, "uk" | "us" | "senses" | "ex">;
+  /** Picture for such a word, relative to the data file. */
+  img?: string;
 }
 
 export interface CommonFile {
@@ -60,13 +62,21 @@ const SOURCE: string =
   (import.meta.env?.DEV ? "/local/common.json" : "");
 
 /** Adds the channel to an atlas. Extra words become openable and learnable but stay out of `words`, so counts and the learning path do not change. */
-export function attachCommon(atlas: Atlas, file: CommonFile): Atlas {
+export function attachCommon(
+  atlas: Atlas,
+  file: CommonFile,
+  base = SOURCE,
+): Atlas {
+  const dir = base.slice(0, base.lastIndexOf("/") + 1);
+  const art = new Map<string, string>();
   const byId = new Map(atlas.byId);
   const extra = new Map<string, Entry>();
   const level = Math.max(0, atlas.cefr.indexOf("B1"));
   const words = file.words.filter((w) => w.entry || atlas.byId.has(w.id));
   words.forEach((w, i) => {
     if (!w.entry || atlas.byId.has(w.id)) return;
+    const media = w.img ? MEDIA.img : 0;
+    if (w.img) art.set(w.id, dir + w.img);
     extra.set(w.id, {
       id: w.id,
       w: w.word,
@@ -78,7 +88,7 @@ export function attachCommon(atlas: Atlas, file: CommonFile): Atlas {
       tip: "",
       cefr: "",
       topic: "",
-      m: 0,
+      m: media,
     });
     const s = w.entry.senses[0];
     byId.set(w.id, {
@@ -88,7 +98,7 @@ export function attachCommon(atlas: Atlas, file: CommonFile): Atlas {
       ipa: w.entry.uk || w.entry.us,
       cefr: level,
       topic: i % Math.max(1, atlas.topics.length),
-      media: 0,
+      media,
       // Only used to pick quiz distractors from nearby atlas words.
       order: Math.floor(
         (i / words.length) * Math.max(0, atlas.words.length - 1),
@@ -101,6 +111,7 @@ export function attachCommon(atlas: Atlas, file: CommonFile): Atlas {
     byId,
     peek: (id) => extra.get(id) ?? atlas.peek(id),
     entry: async (id) => extra.get(id) ?? atlas.entry(id),
+    img: (ref, size) => art.get(ref.id) ?? atlas.img(ref, size),
     common: {
       lessons: file.lessons,
       words,

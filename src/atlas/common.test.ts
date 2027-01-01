@@ -142,3 +142,19 @@ test("channel filters survive the URL round trip", () => {
   });
   assert.equal(href({ page: "common" }), "#/common");
 });
+
+test("a picture is read next to the data file and only affects its own word", () => {
+  const withArt: CommonFile = {
+    ...file,
+    words: file.words.map((w) =>
+      w.entry ? { ...w, img: "common-art/zorb.svg" } : w,
+    ),
+  };
+  const a = attachCommon(atlas, withArt, "/local/common.json");
+  const zorb = a.byId.get("cw-zorb")!;
+  assert.equal(a.img(zorb, "thumb"), "/local/common-art/zorb.svg");
+  assert.equal(zorb.media & 1, 1);
+  assert.equal(a.img(a.byId.get("apple")!), null);
+  const plain = attachCommon(atlas, file, "/local/common.json");
+  assert.equal(plain.img(plain.byId.get("cw-zorb")!), null);
+});

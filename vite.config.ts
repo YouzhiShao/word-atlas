@@ -23,6 +23,20 @@ function localMedia(
     fs.createReadStream(file).pipe(res);
     return;
   }
+  // Pictures for the 常用词 channel; the pattern keeps requests inside the folder.
+  const art = route.match(/^\/local\/common-art\/([a-z0-9-]+\.svg)$/);
+  if (art) {
+    const file = path.join(root, "common-art", art[1]);
+    if (!fs.existsSync(file)) {
+      res.statusCode = 404;
+      res.end();
+      return;
+    }
+    res.setHeader("Content-Type", "image/svg+xml");
+    res.setHeader("Cache-Control", "no-cache");
+    fs.createReadStream(file).pipe(res);
+    return;
+  }
   const match = route.match(
     /^\/local\/media\/(image|uk|us|sentence)\/(\d{1,5})$/,
   );

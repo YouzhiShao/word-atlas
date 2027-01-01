@@ -159,6 +159,9 @@ const out = [...words.values()].map((w) => {
     for (const e of [x.example, ...(x.handout?.examples ?? [])])
       if (e?.en && !ex.some((y) => y.en === e.en))
         ex.push({ en: e.en, zh: e.cn ?? "" });
+  // Pictures drawn for words the atlas lacks: .local/common-art/<id without "cw-">.svg
+  const art = `common-art/${item.id.slice(3)}.svg`;
+  if (fs.existsSync(path.join(root, ".local", art))) item.img = art;
   item.entry = {
     uk: best.phonetic ?? handout?.phonetic ?? "",
     us: best.phonetic ? "" : (handout?.phonetic ?? ""),
@@ -182,6 +185,6 @@ if (skipped.length)
   console.log(`跳过整句 ${skipped.length} 条：${skipped.join(" | ")}`);
 const n = (f) => out.filter(f).length;
 console.log(
-  `${out.length} 词：原词库有 ${n((w) => !w.entry)}，另补 ${n((w) => w.entry)}；有小技巧 ${n((w) => w.tips.length)}，共 ${out.reduce((a, w) => a + w.tips.length, 0)} 条；` +
+  `${out.length} 词：原词库有 ${n((w) => !w.entry)}，另补 ${n((w) => w.entry)}（有插画 ${n((w) => w.img)}）；有小技巧 ${n((w) => w.tips.length)}，共 ${out.reduce((a, w) => a + w.tips.length, 0)} 条；` +
     `高频 ${n((w) => w.tags.includes("high"))}，基础 ${n((w) => w.tags.includes("basic"))}，低频 ${n((w) => w.tags.includes("low"))}`,
 );
